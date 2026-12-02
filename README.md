@@ -1,0 +1,67 @@
+# Copycat Runner — 나를 따라 배우는 러너 게임 AI
+
+> 소프트웨어랩(EE370) 2026-2 Term Project · 이도엽
+
+내가 직접 플레이한 기록(상태 → 행동)으로 **로지스틱(소프트맥스) 회귀와 MLP를 JavaScript로 직접 구현해 학습**시키고,
+**같은 랜덤 맵(같은 시드)** 위에서 랜덤 AI · 로지스틱 AI · MLP AI · 나(고스트)의 생존 점수를 비교하는 웹 게임입니다.
+
+## 연계 강의
+
+| 강의 | 프로그램에서 쓰이는 곳 |
+|---|---|
+| 7강 Machine Learning (핵심) | 소프트맥스 회귀·MLP를 직접 구현, 경사하강법으로 내 플레이 기록 학습 (행동 모방) |
+| 5강 Random processing | 시드 난수 생성기(LCG), 장애물 간격=지수분포, 종류=pdf→cdf 샘플링, 크기=가우시안, 몬테카를로 평가 |
+| 12~14강 Git·바이브코딩 | 게임 UI를 바이브코딩으로 개발, 기능 단위 브랜치·PR, GitHub Pages 배포 |
+
+## 개발 환경
+
+- OS: Windows 11 / Linux (브라우저만 있으면 실행 가능)
+- 언어: JavaScript (ES2020, 라이브러리 없음), HTML5 Canvas
+- 분석 스크립트 실행: Node.js 22.x
+- 외부 라이브러리: 없음 (모든 ML·난수 코드를 직접 구현)
+
+## 실행 방법
+
+```bash
+# 1) 게임: 파일을 브라우저로 열기 (빌드 필요 없음)
+#    src/index.html 을 더블클릭하거나:
+start src/index.html          # Windows
+xdg-open src/index.html       # Linux
+
+# 2) 난수 분포 검증 (5강): 결과가 results/ 에 CSV로 저장됨
+node src/tools/rng_check.js
+```
+
+조작: `Space`/`↑` 점프, `↓` 숙이기(누르고 있는 동안), `R` 재시작.
+
+## 폴더 구조
+
+```
+README.md
+src/        소스코드 (index.html, js/, css/, tools/)
+data/       플레이 기록(학습 데이터) 샘플
+results/    결과 그래프·CSV·실행 화면 캡처
+slides/     발표자료.pdf
+video/      발표영상.mp4, script.txt
+etc/        기타 자료
+```
+
+## 결과 요약
+
+(작성 예정)
+
+## AI 활용 내역
+
+| 도구 | 용도 | 검증 방법 |
+|---|---|---|
+| Claude | 주제 기획, 게임 뼈대·난수 생성기 초안 작성 | 강의자료(5강) 공식과 대조, `rng_check.js`로 이론 평균·분산과 비교 |
+
+## GitHub 저장소
+
+(연결 예정)
+
+## 참고 출처
+
+- 소프트웨어랩 강의자료 7강(Machine Learning), 5강(Random processing), 12강(Git)
+- W. H. Press et al., *Numerical Recipes*, 3rd ed. — 선형 합동 생성기(LCG) 상수
+- G. E. P. Box, M. E. Muller, "A Note on the Generation of Random Normal Deviates," 1958 — 가우시안 샘플링
