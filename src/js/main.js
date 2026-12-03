@@ -74,7 +74,7 @@ function drawWorld() {
   ctx.stroke();
 
   for (const o of game.obstacles) {
-    ctx.fillStyle = o.type === ObstacleType.BIRD ? color('--bird') : color('--cactus');
+    ctx.fillStyle = o.type === ObstacleType.BAR ? color('--bar') : color('--cactus');
     ctx.fillRect(o.x, GROUND_Y - o.bottom - o.h, o.w, o.h);
   }
 

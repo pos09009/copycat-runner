@@ -6,7 +6,7 @@
   --ground: #8a8f98;
   --player: #2f6fdf;
   --cactus: #3f8f4f;
-  --bird: #c4553a;
+  --bar: #c4553a;
   --border: #d9d7d0;
 }
 
@@ -19,7 +19,7 @@
     --ground: #6b7079;
     --player: #6c9cf0;
     --cactus: #63b072;
-    --bird: #e07a5f;
+    --bar: #e07a5f;
     --border: #33373d;
   }
 }
