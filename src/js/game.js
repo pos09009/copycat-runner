@@ -18,16 +18,17 @@ const Action = Object.freeze({ NONE: 0, JUMP: 1, DUCK: 2 });
 const ACTION_NAMES = ['none', 'jump', 'duck'];
 
 /** 장애물 종류. pdf 순서와 같아야 한다. */
-const ObstacleType = Object.freeze({ CACTUS: 0, WIDE: 1, BIRD: 2 });
-const OBSTACLE_NAMES = ['cactus', 'wide', 'bird'];
+const ObstacleType = Object.freeze({ CACTUS: 0, WIDE: 1, BAR: 2 });
+const OBSTACLE_NAMES = ['cactus', 'wide', 'bar'];
 
 /** 게임 상수 (매직넘버를 한곳에 모음) */
 const CONFIG = Object.freeze({
   DT: 1 / 60,               // 시뮬레이션 1스텝 = 1/60초
   WORLD_WIDTH: 800,         // 장애물이 나타나는 오른쪽 끝 x [px]
   SPEED: 360,               // 시작 속도 [px/s]
-  SPEED_ACCEL: 5,           // 시간이 갈수록 빨라짐 [px/s²] → 60초에 660px/s
-  MAX_SPEED: 900,
+  SPEED_ACCEL: 50,          // 시간이 갈수록 빨라짐 [px/s²] → 30초에 1860px/s
+  MAX_SPEED: 3000,          // 30초 무렵 장애물이 화면에 보이는 시간이 약 0.37초, 40초면 0.29초로
+                            // 사람 반응 속도(약 0.25초)로는 대응이 어려워짐. 1프레임 이동 50px < 최소 충돌폭 56px라 통과 버그 없음
   GRAVITY: 2400,            // 중력 가속도 [px/s²]
   JUMP_VELOCITY: 750,       // 점프 초속도 [px/s] → 체공 약 0.63초, 최고 높이 약 117px
   FAST_FALL_GRAVITY: 5400,  // 공중에서 숙이면 빨리 떨어짐
@@ -39,16 +40,18 @@ const CONFIG = Object.freeze({
   // ── 5강: 장애물 생성 확률 모델 ──
   SPAWN_RATE: 1.0,          // 지수분포 α [회/s] (난이도). 간격 = MIN_GAP + Exp(α)
   MIN_SPAWN_GAP: 0.75,      // 최소 간격 [s] (물리적으로 피할 수 있게 보장)
-  TYPE_PDF: [0.5, 0.3, 0.2],// 선인장 : 넓은 선인장 : 새 (cdf 샘플링)
+  TYPE_PDF: [0.5, 0.3, 0.2],// 선인장 : 넓은 선인장 : 천장 기둥 (cdf 샘플링)
 
   // 가우시안 크기 흔들림 [평균, 표준편차, 최소, 최대] (px)
   CACTUS_W: [24, 3, 16, 32],
   CACTUS_H: [42, 6, 30, 56],
   WIDE_W: [62, 8, 45, 80],
   WIDE_H: [36, 5, 26, 48],
-  BIRD_W: 40,
-  BIRD_H: 22,
-  BIRD_BOTTOM: 32,          // 서 있으면(50) 부딪히고, 숙이면(26) 통과하는 높이
+  // 천장 기둥: 위에서 내려온 기둥. 아래 끝이 32px라서 서 있으면(50) 부딪히고 숙이면(26) 통과.
+  // 위 끝이 점프 최고점(약 117px)보다 높아서 점프로는 절대 넘을 수 없다 → 반드시 숙이기.
+  BAR_W: [40, 6, 28, 56],
+  BAR_BOTTOM: 32,
+  BAR_TOP: 200,
 
   MAX_TIME: 120,            // 자동 평가 시 한 판 최대 시간 [s]
 });
@@ -107,7 +110,7 @@ class RunnerGame {
     } else if (type === ObstacleType.WIDE) {
       w = g(c.WIDE_W); h = g(c.WIDE_H);
     } else {
-      w = c.BIRD_W; h = c.BIRD_H; bottom = c.BIRD_BOTTOM;
+      w = g(c.BAR_W); bottom = c.BAR_BOTTOM; h = c.BAR_TOP - c.BAR_BOTTOM;
     }
     this.obstacles.push({ type, x: c.WORLD_WIDTH, w, h, bottom });
     return type;

@@ -75,7 +75,7 @@ function ruleBasedPlayer(game) {
   const o = game.observe();
   if (!o.next) return Action.NONE;
   const lead = o.speed * 0.12;   // 0.12초 앞에서 반응
-  if (o.next.type === ObstacleType.BIRD) return o.next.dx < lead ? Action.DUCK : Action.NONE;
+  if (o.next.type === ObstacleType.BAR) return o.next.dx < lead ? Action.DUCK : Action.NONE;
   return (o.next.dx > 0 && o.next.dx < lead + 10) ? Action.JUMP : Action.NONE;
 }
 const gaps = [];
