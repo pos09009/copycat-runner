@@ -16,6 +16,7 @@ const randomSeedBtn = document.getElementById('random-seed');
 const hudTime = document.getElementById('hud-time');
 const hudBest = document.getElementById('hud-best');
 const hudSeed = document.getElementById('hud-seed');
+const hudRate = document.getElementById('hud-rate');
 
 // 색은 CSS 변수에서 읽어 다크 모드와 맞춘다
 const css = getComputedStyle(document.documentElement);
@@ -26,22 +27,23 @@ let best = 0;
 let accumulator = 0;
 let lastTimestamp = null;
 
-// ── 입력 상태: 점프는 "누른 순간" 1번, 숙이기는 "누르고 있는 동안" ──
-const input = { jumpQueued: false, duckHeld: false };
+// ── 입력 상태: 점프·숙이기 모두 "누른 순간" 1번만 전달 ──
+//    숙이기를 얼마나 유지할지는 게임 규칙(DUCK_DURATION)이 정한다. 꾹 누르고 있어도 연장되지 않음.
+const input = { jumpQueued: false, duckQueued: false };
 
 function currentAction() {
-  if (input.duckHeld) return Action.DUCK;
-  if (input.jumpQueued) { input.jumpQueued = false; return Action.JUMP; }
+  if (input.jumpQueued) { input.jumpQueued = false; input.duckQueued = false; return Action.JUMP; }
+  if (input.duckQueued) { input.duckQueued = false; return Action.DUCK; }
   return Action.NONE;
 }
 
 window.addEventListener('keydown', e => {
-  if (e.code === 'Space' || e.code === 'ArrowUp') { input.jumpQueued = true; e.preventDefault(); }
-  if (e.code === 'ArrowDown') { input.duckHeld = true; e.preventDefault(); }
+  const isGameKey = ['Space', 'ArrowUp', 'ArrowDown'].includes(e.code);
+  if (isGameKey) e.preventDefault();
+  if (e.repeat) return;   // 키를 꾹 눌러 생기는 자동 반복 입력은 무시
+  if (e.code === 'Space' || e.code === 'ArrowUp') input.jumpQueued = true;
+  if (e.code === 'ArrowDown') input.duckQueued = true;
   if (e.code === 'KeyR') startGame();
-});
-window.addEventListener('keyup', e => {
-  if (e.code === 'ArrowDown') input.duckHeld = false;
 });
 
 function startGame() {
@@ -49,6 +51,7 @@ function startGame() {
   const rate = parseFloat(rateInput.value) || CONFIG.SPAWN_RATE;
   game = new RunnerGame(seed, { SPAWN_RATE: rate });
   input.jumpQueued = false;
+  input.duckQueued = false;
   accumulator = 0;
   hudSeed.textContent = seed;
 }
@@ -93,6 +96,7 @@ function drawWorld() {
 function updateHud() {
   hudTime.textContent = game.time.toFixed(2);
   hudBest.textContent = best.toFixed(2);
+  hudRate.textContent = game.spawnRateAt(game.time).toFixed(2);
 }
 
 // ── 메인 루프: 고정 시간 간격으로 시뮬레이션 ──
