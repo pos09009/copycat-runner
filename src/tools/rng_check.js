@@ -9,13 +9,12 @@
  *   1) 지수분포  : 표본 평균·분산 vs 이론 1/α, 1/α²  + 히스토그램 vs 이론 pdf α e^(-αt)
  *   2) 가우시안  : 표본 평균·분산 vs 설정한 μ, σ²
  *   3) cdf 샘플링: 시행 횟수 N별 종류 비율 오차 (N이 커질수록 0에 가까워져야 함)
- *   4) 실제 게임 : 정규화 간격 (간격−MIN_GAP)·α(t) ~ Exp(1), 시간 구간별 평균 간격 vs MIN_GAP + 1/α(t)
+ *   4) 실제 게임 : 정규화 간격 (간격−조합별 최소간격)·α(t) ~ Exp(1), 시간 구간별 평균 간격 vs 최소간격 + 1/α(t)
  */
 const fs = require('fs');
 const path = require('path');
 const { SeededRandom } = require('../js/rng.js');
 const { RunnerGame, CONFIG, OBSTACLE_NAMES } = require('../js/game.js');
-const { makePlayer } = require('./expert_player.js');
 
 const RESULTS_DIR = path.join(__dirname, '..', '..', 'results');
 const SEED = 2026;
@@ -72,17 +71,17 @@ for (const n of [100, 1000, 10000, 100000]) {
 }
 
 // ── 4) 실제 게임 속 장애물 간격 (빈도 α(t)가 시간에 따라 커짐) ──
-// 간격 = MIN_GAP + Exp(α(t)) 이므로 정규화한 값 z = (간격 − MIN_GAP)·α(t) 는 Exp(1)을 따라야 한다
-// → E[z] = 1, Var[z] = 1. 또 10초 구간별 평균 간격을 이론값 MIN_GAP + 1/α(t) 와 비교한다.
+// 간격 = 최소간격(조합별) + Exp(α(t)) 이므로 z = (간격 − 최소간격)·α(t) 는 Exp(1)을 따라야 한다
+// → E[z] = 1, Var[z] = 1. 또 10초 구간별 평균 간격을 이론값 최소간격 + 1/α(t) 와 비교한다.
 const spawns = [];
 for (let s = 1; s <= GAME_RUNS; s++) {
   const game = new RunnerGame(s);
-  const player = makePlayer(0, 0, 1000 + s);   // 실수 없는 모범 플레이어로 끝까지 진행
-  while (!game.dead && game.time < CONFIG.MAX_TIME) game.step(player(game));
+  // 장애물 생성은 플레이어 행동과 무관하므로 월드만 끝까지 진행한다
+  while (game.time < CONFIG.MAX_TIME) game.stepWorld();
   spawns.push(...game.spawnLog);
 }
-const z = meanVar(spawns.map(x => (x.gap - CONFIG.MIN_SPAWN_GAP) * x.rate));
-log(`[4] 게임 속 장애물 간격 (${GAME_RUNS}판, ${spawns.length}개), z = (간격 − MIN_GAP)·α(t)`);
+const z = meanVar(spawns.map(x => (x.gap - x.minGap) * x.rate));
+log(`[4] 게임 속 장애물 간격 (${GAME_RUNS}판, ${spawns.length}개), z = (간격 − 조합별 최소간격)·α(t)`);
 log(`    E[z] 측정 ${z.mean.toFixed(4)}  이론 1  오차 ${pct(z.mean, 1)}`);
 log(`    Var[z] 측정 ${z.variance.toFixed(4)}  이론 1  오차 ${pct(z.variance, 1)}`);
 const BIN_S = 10;
@@ -92,7 +91,7 @@ for (let t0 = 0; t0 < CONFIG.MAX_TIME; t0 += BIN_S) {
   const inBin = spawns.filter(x => x.time >= t0 && x.time < t0 + BIN_S);
   if (!inBin.length) continue;
   const measured = inBin.reduce((a, x) => a + x.gap, 0) / inBin.length;
-  const theory = inBin.reduce((a, x) => a + CONFIG.MIN_SPAWN_GAP + 1 / x.rate, 0) / inBin.length;
+  const theory = inBin.reduce((a, x) => a + x.minGap + 1 / x.rate, 0) / inBin.length;
   gapCsv.push(`${t0},${inBin.length},${measured.toFixed(4)},${theory.toFixed(4)}`);
   log(`      ${String(t0).padStart(3)}~${String(t0 + BIN_S).padEnd(3)}초  ${measured.toFixed(3)} / ${theory.toFixed(3)}  (${inBin.length}개)`);
 }
