@@ -26,9 +26,9 @@ const CONFIG = Object.freeze({
   DT: 1 / 60,               // 시뮬레이션 1스텝 = 1/60초
   WORLD_WIDTH: 800,         // 장애물이 나타나는 오른쪽 끝 x [px]
   SPEED: 360,               // 시작 속도 [px/s]
-  SPEED_ACCEL: 50,          // 시간이 갈수록 빨라짐 [px/s²] → 30초에 1860px/s
-  MAX_SPEED: 3000,          // 30초 무렵 장애물이 화면에 보이는 시간이 약 0.37초, 40초면 0.29초로
-                            // 사람 반응 속도(약 0.25초)로는 대응이 어려워짐. 1프레임 이동 50px < 최소 충돌폭 56px라 통과 버그 없음
+  SPEED_ACCEL: 1.5,         // 아주 천천히 빨라짐 [px/s²] → 60초에 450px/s
+  MAX_SPEED: 450,           // 속도는 낮게 묶어 둔다: 장애물이 화면에 1.6초 이상 보여서
+                            // 반응 속도보다 "점프·숙이기 조합을 정확히 넣는 컨트롤"이 중요해짐
   GRAVITY: 2400,            // 중력 가속도 [px/s²]
   JUMP_VELOCITY: 750,       // 점프 초속도 [px/s] → 체공 약 0.63초, 최고 높이 약 117px
   FAST_FALL_GRAVITY: 5400,  // 공중에서 숙이면 빨리 떨어짐
@@ -36,10 +36,15 @@ const CONFIG = Object.freeze({
   PLAYER_W: 40,
   PLAYER_STAND_H: 50,
   PLAYER_DUCK_H: 26,
+  DUCK_DURATION: 0.45,      // ↓ 한 번 누르면 이 시간만 숙이고 자동으로 일어남 [s]
+  DUCK_COOLDOWN: 0.25,      // 일어난 뒤 다시 숙일 수 있을 때까지 [s] → 계속 숙이기(무적) 방지
 
   // ── 5강: 장애물 생성 확률 모델 ──
-  SPAWN_RATE: 1.0,          // 지수분포 α [회/s] (난이도). 간격 = MIN_GAP + Exp(α)
-  MIN_SPAWN_GAP: 0.75,      // 최소 간격 [s] (물리적으로 피할 수 있게 보장)
+  // 간격 = MIN_GAP + Exp(α(t)),  α(t) = min(α_max, α0 + k·t)  (시간에 따라 빈도가 커지는 포아송 과정)
+  SPAWN_RATE: 0.6,          // α0: 시작 빈도 [회/s] → 평균 간격 MIN_GAP + 1.67초
+  SPAWN_RATE_GROWTH: 0.06,  // k: 1초마다 α가 늘어나는 양 [회/s²]
+  MAX_SPAWN_RATE: 6.0,      // α_max: 약 90초에 도달 → 평균 간격 MIN_GAP + 0.17초
+  MIN_SPAWN_GAP: 0.7,       // 최소 간격 [s] (물리적으로 피할 수 있게 보장, difficulty_check.js로 검증)
   TYPE_PDF: [0.5, 0.3, 0.2],// 선인장 : 넓은 선인장 : 천장 기둥 (cdf 샘플링)
 
   // 가우시안 크기 흔들림 [평균, 표준편차, 최소, 최대] (px)
@@ -81,7 +86,7 @@ class RunnerGame {
     this.dead = false;
     this.obstacles = [];
     this.spawnLog = [];       // 분포 검증용: {time, gap, type}
-    this.player = { y: 0, vy: 0, ducking: false };
+    this.player = { y: 0, vy: 0, ducking: false, duckTimer: 0, duckCooldown: 0 };
     this.nextSpawnTime = 0.5; // 시작 직후 잠깐 여유
   }
 
@@ -94,9 +99,15 @@ class RunnerGame {
     return this.player.y <= 0;
   }
 
-  /** 다음 장애물까지의 시간 간격을 뽑는다: MIN_GAP + Exp(α)  (지수분포 = 도착 간격) */
+  /** 현재 시각의 장애물 빈도 α(t) = min(α_max, α0 + k·t) */
+  spawnRateAt(t) {
+    const c = this.config;
+    return Math.min(c.MAX_SPAWN_RATE, c.SPAWN_RATE + c.SPAWN_RATE_GROWTH * t);
+  }
+
+  /** 다음 장애물까지의 시간 간격을 뽑는다: MIN_GAP + Exp(α(t))  (지수분포 = 도착 간격) */
   sampleGap() {
-    return this.config.MIN_SPAWN_GAP + this.rng.exponential(this.config.SPAWN_RATE);
+    return this.config.MIN_SPAWN_GAP + this.rng.exponential(this.spawnRateAt(this.time));
   }
 
   /** 장애물 하나를 만든다. 종류는 cdf 샘플링, 크기는 가우시안. */
@@ -128,10 +139,21 @@ class RunnerGame {
     const dt = c.DT;
 
     // 1) 플레이어 조작
+    //    JUMP: 땅에 있을 때만. 숙이던 중이면 숙이기를 끝내고 점프.
+    //    DUCK: "누른 순간" 한 번 → DUCK_DURATION 동안만 숙이고 자동으로 일어남.
+    //          일어난 뒤 DUCK_COOLDOWN 동안은 다시 숙일 수 없음 (계속 숙여서 피하기 방지).
+    if (p.duckCooldown > 0) p.duckCooldown = Math.max(0, p.duckCooldown - dt);
     if (action === Action.JUMP && this.onGround()) {
       p.vy = c.JUMP_VELOCITY;
+      if (p.ducking) this.endDuck();
+    } else if (action === Action.DUCK && !p.ducking && p.duckCooldown === 0) {
+      p.ducking = true;
+      p.duckTimer = c.DUCK_DURATION;
     }
-    p.ducking = (action === Action.DUCK);
+    if (p.ducking) {
+      p.duckTimer -= dt;
+      if (p.duckTimer <= 0) this.endDuck();
+    }
 
     // 2) 물리: 중력 → 속도 → 위치 (오일러 적분)
     const g = (p.ducking && !this.onGround()) ? c.FAST_FALL_GRAVITY : c.GRAVITY;
@@ -150,13 +172,24 @@ class RunnerGame {
     if (this.time >= this.nextSpawnTime) {
       const type = this.spawnObstacle();
       const gap = this.sampleGap();
-      this.spawnLog.push({ time: this.time, gap, type });
+      this.spawnLog.push({ time: this.time, gap, type, rate: this.spawnRateAt(this.time) });
       this.nextSpawnTime = this.time + gap;
     }
 
     // 5) 충돌 판정 (축 정렬 사각형 겹침)
     if (this.collides()) this.dead = true;
     return this.dead;
+  }
+
+  endDuck() {
+    this.player.ducking = false;
+    this.player.duckTimer = 0;
+    this.player.duckCooldown = this.config.DUCK_COOLDOWN;
+  }
+
+  /** 지금 ↓를 누르면 숙일 수 있는지 */
+  canDuck() {
+    return !this.player.ducking && this.player.duckCooldown === 0;
   }
 
   collides() {
@@ -184,7 +217,11 @@ class RunnerGame {
       playerY: this.player.y,
       playerVy: this.player.vy,
       onGround: this.onGround(),
+      ducking: this.player.ducking,
+      duckTimer: this.player.duckTimer,
+      canDuck: this.canDuck(),
       speed: this.speed,
+      spawnRate: this.spawnRateAt(this.time),
       next: describe(ahead[0]),
       next2: describe(ahead[1]),
     };
