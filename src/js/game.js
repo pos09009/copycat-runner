@@ -40,11 +40,20 @@ const CONFIG = Object.freeze({
   DUCK_COOLDOWN: 0.25,      // 일어난 뒤 다시 숙일 수 있을 때까지 [s] → 계속 숙이기(무적) 방지
 
   // ── 5강: 장애물 생성 확률 모델 ──
-  // 간격 = MIN_GAP + Exp(α(t)),  α(t) = min(α_max, α0 + k·t)  (시간에 따라 빈도가 커지는 포아송 과정)
-  SPAWN_RATE: 0.6,          // α0: 시작 빈도 [회/s] → 평균 간격 MIN_GAP + 1.67초
+  // 간격 = 최소간격(앞·뒤 종류 조합별) + Exp(α(t)),  α(t) = min(α_max, α0 + k·t)  (시간에 따라 빈도가 커지는 포아송 과정)
+  SPAWN_RATE: 0.6,          // α0: 시작 빈도 [회/s] → 평균 간격 최소간격 + 1.67초
   SPAWN_RATE_GROWTH: 0.3,   // k: 1초마다 α가 늘어나는 양 [회/s²] (플레이 테스트 후 0.06→0.3으로 5배)
-  MAX_SPAWN_RATE: 6.0,      // α_max: 약 18초에 도달 → 평균 간격 MIN_GAP + 0.17초
-  MIN_SPAWN_GAP: 0.7,       // 최소 간격 [s] (물리적으로 피할 수 있게 보장, difficulty_check.js로 검증)
+  MAX_SPAWN_RATE: 10.0,     // α_max: 약 31초에 도달 → 평균 간격 최소간격 + 0.1초
+  // 최소 간격 [s]: "앞 장애물 → 다음 장애물" 조합마다 다르게 둔다 (행: 앞, 열: 다음, 순서 C·W·B).
+  // 값은 tools/pair_feasibility.js로 구했다: 가장 큰 크기의 두 장애물을 그 간격으로 놓았을 때
+  // 성공하는 (첫 입력, 둘째 입력) 타이밍 조합이 충분히 많아지는(최대의 약 1/3) 간격.
+  // 예) 기둥 → 기둥은 숙이기 0.45초 + 쿨다운 0.25초 때문에 0.65초가 필요하고,
+  //     선인장 → 기둥은 점프 중 ↓(빠른 착지)로 이어 붙일 수 있어 0.35초면 된다.
+  PAIR_MIN_GAP: [
+    [0.50, 0.50, 0.35],     // 선인장 → (선인장, 넓은 선인장, 기둥)
+    [0.60, 0.60, 0.35],     // 넓은 선인장 → ...
+    [0.35, 0.35, 0.65],     // 기둥 → ...
+  ],
   TYPE_PDF: [0.5, 0.3, 0.2],// 선인장 : 넓은 선인장 : 천장 기둥 (cdf 샘플링)
 
   // 가우시안 크기 흔들림 [평균, 표준편차, 최소, 최대] (px)
@@ -88,6 +97,7 @@ class RunnerGame {
     this.spawnLog = [];       // 분포 검증용: {time, gap, type}
     this.player = { y: 0, vy: 0, ducking: false, duckTimer: 0, duckCooldown: 0 };
     this.nextSpawnTime = 0.5; // 시작 직후 잠깐 여유
+    this.nextType = this.rng.discrete(this.config.TYPE_PDF);  // 다음에 나올 장애물 종류 (미리 뽑음)
   }
 
   /** 현재 플레이어 높이 (숙이면 낮아짐) */
@@ -105,15 +115,24 @@ class RunnerGame {
     return Math.min(c.MAX_SPAWN_RATE, c.SPAWN_RATE + c.SPAWN_RATE_GROWTH * t);
   }
 
-  /** 다음 장애물까지의 시간 간격을 뽑는다: MIN_GAP + Exp(α(t))  (지수분포 = 도착 간격) */
-  sampleGap() {
-    return this.config.MIN_SPAWN_GAP + this.rng.exponential(this.spawnRateAt(this.time));
+  /** 앞 장애물 종류 → 다음 장애물 종류 조합의 최소 간격 [s] */
+  minGap(prevType, nextType) {
+    return this.config.PAIR_MIN_GAP[prevType][nextType];
   }
 
-  /** 장애물 하나를 만든다. 종류는 cdf 샘플링, 크기는 가우시안. */
+  /** 다음 장애물까지의 시간 간격: 최소간격(조합별) + Exp(α(t))  (지수분포 = 도착 간격) */
+  sampleGap(minGap) {
+    return minGap + this.rng.exponential(this.spawnRateAt(this.time));
+  }
+
+  /**
+   * 장애물 하나를 만든다. 종류는 미리 cdf 샘플링해 둔 nextType, 크기는 가우시안.
+   * 다음 종류도 여기서 미리 뽑아야 두 종류 조합에 맞는 최소 간격을 정할 수 있다.
+   */
   spawnObstacle() {
     const c = this.config;
-    const type = this.rng.discrete(c.TYPE_PDF);
+    const type = this.nextType;
+    this.nextType = this.rng.discrete(c.TYPE_PDF);
     const g = ([mean, std, lo, hi]) => clamp(this.rng.gaussian(mean, std), lo, hi);
     let w, h, bottom = 0;
     if (type === ObstacleType.CACTUS) {
@@ -134,6 +153,15 @@ class RunnerGame {
    */
   step(action) {
     if (this.dead) return true;
+    this.stepPlayer(action);
+    this.stepWorld();
+    // 5) 충돌 판정 (축 정렬 사각형 겹침)
+    if (this.collides()) this.dead = true;
+    return this.dead;
+  }
+
+  /** 1)~2) 플레이어 조작과 물리. 장애물(월드)과는 독립이라 탐색기(planner.js)에서도 따로 쓴다. */
+  stepPlayer(action) {
     const c = this.config;
     const p = this.player;
     const dt = c.DT;
@@ -160,6 +188,12 @@ class RunnerGame {
     p.vy -= g * dt;
     p.y += p.vy * dt;
     if (p.y <= 0) { p.y = 0; p.vy = 0; }
+  }
+
+  /** 3)~4) 장애물 이동과 생성. 플레이어 행동과 무관하게 시드만으로 정해진다. */
+  stepWorld() {
+    const c = this.config;
+    const dt = c.DT;
 
     // 3) 장애물 이동 및 화면 밖으로 나간 것 제거
     this.speed = Math.min(c.MAX_SPEED, c.SPEED + c.SPEED_ACCEL * this.time);
@@ -171,14 +205,11 @@ class RunnerGame {
     this.frame += 1;
     if (this.time >= this.nextSpawnTime) {
       const type = this.spawnObstacle();
-      const gap = this.sampleGap();
-      this.spawnLog.push({ time: this.time, gap, type, rate: this.spawnRateAt(this.time) });
+      const minGap = this.minGap(type, this.nextType);
+      const gap = this.sampleGap(minGap);
+      this.spawnLog.push({ time: this.time, gap, minGap, type, rate: this.spawnRateAt(this.time) });
       this.nextSpawnTime = this.time + gap;
     }
-
-    // 5) 충돌 판정 (축 정렬 사각형 겹침)
-    if (this.collides()) this.dead = true;
-    return this.dead;
   }
 
   endDuck() {
