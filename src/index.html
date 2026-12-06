@@ -29,12 +29,23 @@
       <button id="random-seed" type="button">새 맵</button>
     </section>
 
+    <section class="records">
+      <h2>플레이 기록 (AI 학습 데이터)</h2>
+      <p id="rec-stats" class="muted"></p>
+      <div class="controls">
+        <button id="rec-export" type="button">기록 내보내기 (JSON)</button>
+        <label class="file-btn">기록 불러오기 <input id="rec-import" type="file" accept=".json,application/json"></label>
+        <button id="rec-clear" type="button">기록 지우기</button>
+      </div>
+    </section>
+
     <p class="help"><kbd>Space</kbd>/<kbd>↑</kbd> 점프 · <kbd>↓</kbd> 숙이기(0.45초, 공중에서 누르면 빨리 착지) · <kbd>R</kbd> 재시작</p>
   </main>
 
-  <!-- 순서 중요: rng → game → main -->
+  <!-- 순서 중요: rng → game → recorder → main -->
   <script src="js/rng.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/recorder.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

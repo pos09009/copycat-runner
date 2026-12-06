@@ -21,6 +21,12 @@ const ACTION_NAMES = ['none', 'jump', 'duck'];
 const ObstacleType = Object.freeze({ CACTUS: 0, WIDE: 1, BAR: 2 });
 const OBSTACLE_NAMES = ['cactus', 'wide', 'bar'];
 
+/**
+ * 게임 규칙 버전. 규칙(CONFIG)을 바꾸면 올린다.
+ * 저장된 플레이 기록은 같은 버전에서만 똑같이 재생되므로, 학습 데이터에 함께 기록한다.
+ */
+const RULES_VERSION = 4;
+
 /** 게임 상수 (매직넘버를 한곳에 모음) */
 const CONFIG = Object.freeze({
   DT: 1 / 60,               // 시뮬레이션 1스텝 = 1/60초
@@ -260,5 +266,5 @@ class RunnerGame {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { RunnerGame, Action, ACTION_NAMES, ObstacleType, OBSTACLE_NAMES, CONFIG };
+  module.exports = { RunnerGame, Action, ACTION_NAMES, ObstacleType, OBSTACLE_NAMES, CONFIG, RULES_VERSION };
 }
