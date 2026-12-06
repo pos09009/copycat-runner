@@ -31,9 +31,16 @@ xdg-open src/index.html       # Linux
 # 2) 난수 분포 검증 (5강): 결과가 results/ 에 CSV로 저장됨
 node src/tools/rng_check.js
 
-# 3) 난이도 설계 검증 (반응 지연·타이밍 오차별 생존 시간)
+# 3) 난이도 설계 검증 (조합별 피하기 가능 간격, 전수 탐색으로 모든 맵 통과 가능 여부)
+node src/tools/pair_feasibility.js
 node src/tools/difficulty_check.js
+
+# 4) 플레이 기록 재생 검증: data/ 의 기록을 시드+입력만으로 다시 진행해 결과가 같은지 확인
+node src/tools/replay_check.js
 ```
+
+플레이 기록: 판이 끝날 때마다 브라우저에 자동 저장되고, 화면 아래 **기록 내보내기**로 JSON 파일을 받아 `data/`에 넣는다.
+한 판은 시드·시작 빈도·매 프레임 입력(0 가만히/1 점프/2 숙이기)만 저장한다. 게임이 결정적이라 이것만으로 판 전체가 재현된다.
 
 조작: `Space`/`↑` 점프, `↓` 숙이기(누르면 0.45초 동안만 숙이고 자동으로 일어남, 공중에서 누르면 빨리 착지), `R` 재시작.
 
