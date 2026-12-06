@@ -42,8 +42,8 @@ const CONFIG = Object.freeze({
   // ── 5강: 장애물 생성 확률 모델 ──
   // 간격 = MIN_GAP + Exp(α(t)),  α(t) = min(α_max, α0 + k·t)  (시간에 따라 빈도가 커지는 포아송 과정)
   SPAWN_RATE: 0.6,          // α0: 시작 빈도 [회/s] → 평균 간격 MIN_GAP + 1.67초
-  SPAWN_RATE_GROWTH: 0.06,  // k: 1초마다 α가 늘어나는 양 [회/s²]
-  MAX_SPAWN_RATE: 6.0,      // α_max: 약 90초에 도달 → 평균 간격 MIN_GAP + 0.17초
+  SPAWN_RATE_GROWTH: 0.3,   // k: 1초마다 α가 늘어나는 양 [회/s²] (플레이 테스트 후 0.06→0.3으로 5배)
+  MAX_SPAWN_RATE: 6.0,      // α_max: 약 18초에 도달 → 평균 간격 MIN_GAP + 0.17초
   MIN_SPAWN_GAP: 0.7,       // 최소 간격 [s] (물리적으로 피할 수 있게 보장, difficulty_check.js로 검증)
   TYPE_PDF: [0.5, 0.3, 0.2],// 선인장 : 넓은 선인장 : 천장 기둥 (cdf 샘플링)
 
