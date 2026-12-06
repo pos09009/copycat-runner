@@ -9,12 +9,17 @@
  *      → 속도가 느려서 반응 지연은 생존에 거의 영향이 없어야 한다.
  *   2) 타이밍 오차: 점프·숙이기를 누르는 시점이 매번 N(0, σ²)만큼 어긋남 (5강 가우시안)
  *      → σ가 커질수록, 그리고 장애물 빈도 α(t)가 커질수록 빨리 죽어야 한다.
- *   σ = 0, delay = 0 인 완벽한 플레이어가 모든 맵을 끝까지 버티면 "피할 수 없는 맵"이 없다는 뜻이다.
+ *   3) 전수 탐색(planner.js): 가능한 모든 입력을 다 따져 봐도 피할 수 없는 맵이 있는지 확인
+ *      → 모든 맵을 끝까지 갈 수 있어야 "불공정한 맵이 없다"고 말할 수 있다.
+ *   (1)·(2)의 모범 플레이어는 가장 가까운 장애물 하나만 보고 정해진 타이밍에 누르는 단순한 규칙이라,
+ *    장애물이 촘촘해져 "점프 → 공중에서 ↓ → 숙이기" 같은 조합이 필요해지면 실수 없이도 죽는다.)
  */
 const fs = require('fs');
 const path = require('path');
 const { RunnerGame, CONFIG } = require('../js/game.js');
 const { makePlayer } = require('./expert_player.js');
+const { bestSurvival } = require('./planner.js');
+const PLANNER_SEEDS = Number(process.env.PLANNER_SEEDS) || 30;
 
 const RESULTS_DIR = path.join(__dirname, '..', '..', 'results');
 const SEEDS = Number(process.env.SEEDS) || 50;
@@ -51,6 +56,17 @@ for (const sigma of [0, 0.02, 0.04, 0.06, 0.08, 0.1]) {
   console.log(`    σ ${sigma.toFixed(2)}초 → ${show(r)}`);
 }
 
+console.log(`[3] 전수 탐색: 완벽한 플레이로 끝까지(120초) 갈 수 있는 맵 (${PLANNER_SEEDS}개, 맵당 수 초 걸림)`);
+const plannerCsv = ['seed,best_survival_s,cleared'];
+let plannerCleared = 0;
+for (let s = 1; s <= PLANNER_SEEDS; s++) {
+  const r = bestSurvival(s, CONFIG.MAX_TIME);
+  if (r.cleared) plannerCleared++;
+  plannerCsv.push(`${s},${r.time.toFixed(2)},${r.cleared ? 1 : 0}`);
+}
+console.log(`    ${plannerCleared}/${PLANNER_SEEDS} 맵 끝까지 가능`);
+
 fs.mkdirSync(RESULTS_DIR, { recursive: true });
+fs.writeFileSync(path.join(RESULTS_DIR, 'difficulty_planner.csv'), plannerCsv.join('\n') + '\n');
 fs.writeFileSync(path.join(RESULTS_DIR, 'difficulty_reaction.csv'), reactionCsv.join('\n') + '\n');
 fs.writeFileSync(path.join(RESULTS_DIR, 'difficulty_timing_noise.csv'), noiseCsv.join('\n') + '\n');
