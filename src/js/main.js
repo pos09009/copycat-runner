@@ -7,7 +7,6 @@
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-const GROUND_Y = canvas.height - 40;   // 화면에서 땅의 y 좌표 [px]
 
 const seedInput = document.getElementById('seed');
 const rateInput = document.getElementById('rate');
@@ -23,6 +22,9 @@ const importInput = document.getElementById('rec-import');
 const clearBtn = document.getElementById('rec-clear');
 
 const recorder = new PlayRecorder();
+
+/** 지금 보고 있는 화면: 'play'(직접 플레이) 또는 'battle'(AI 대결). battle.js가 바꾼다. */
+const App = { mode: 'play' };
 
 // 색은 CSS 변수에서 읽어 다크 모드와 맞춘다
 const css = getComputedStyle(document.documentElement);
@@ -45,6 +47,7 @@ function currentAction() {
 }
 
 window.addEventListener('keydown', e => {
+  if (App.mode !== 'play') return;   // AI 대결 화면에서는 battle.js가 키를 받는다
   const isGameKey = ['Space', 'ArrowUp', 'ArrowDown'].includes(e.code);
   if (isGameKey) e.preventDefault();
   if (e.repeat) return;   // 키를 꾹 눌러 생기는 자동 반복 입력은 무시
@@ -78,26 +81,11 @@ randomSeedBtn.addEventListener('click', () => {
   canvas.focus();
 });
 
-// ── 그리기 ──
+// ── 그리기 (render.js의 drawRunner 사용) ──
+const PLAY_BOX = { x: 0, y: 0, w: canvas.width, h: canvas.height, scale: 1, groundOffset: 40 };
+
 function drawWorld() {
-  ctx.fillStyle = color('--canvas-bg');
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.strokeStyle = color('--ground');
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, GROUND_Y);
-  ctx.lineTo(canvas.width, GROUND_Y);
-  ctx.stroke();
-
-  for (const o of game.obstacles) {
-    ctx.fillStyle = o.type === ObstacleType.BAR ? color('--bar') : color('--cactus');
-    ctx.fillRect(o.x, GROUND_Y - o.bottom - o.h, o.w, o.h);
-  }
-
-  const h = game.playerHeight();
-  ctx.fillStyle = color('--player');
-  ctx.fillRect(CONFIG.PLAYER_X, GROUND_Y - game.player.y - h, CONFIG.PLAYER_W, h);
+  drawRunner(ctx, game, PLAY_BOX, color('--player'));
 
   ctx.fillStyle = color('--text');
   ctx.font = '600 22px system-ui, sans-serif';
@@ -169,6 +157,11 @@ clearBtn.addEventListener('click', () => {
 
 // ── 메인 루프: 고정 시간 간격으로 시뮬레이션 ──
 function loop(timestamp) {
+  if (App.mode !== 'play') {   // 다른 화면을 보는 동안은 멈춤
+    lastTimestamp = null;
+    requestAnimationFrame(loop);
+    return;
+  }
   if (lastTimestamp !== null) {
     // 탭이 잠깐 멈췄을 때 수백 스텝이 한꺼번에 돌지 않도록 최대 0.25초로 제한
     accumulator += Math.min((timestamp - lastTimestamp) / 1000, 0.25);
