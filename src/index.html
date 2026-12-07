@@ -13,6 +13,12 @@
       <p class="sub">나를 따라 배우는 러너 게임 AI</p>
     </header>
 
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-mode="play" type="button">직접 플레이</button>
+      <button class="tab" role="tab" data-mode="battle" type="button">AI 대결</button>
+    </nav>
+
+    <div id="play-view">
     <section class="hud" aria-live="polite">
       <div><span class="label">생존</span> <span id="hud-time">0.00</span>초</div>
       <div><span class="label">최고</span> <span id="hud-best">0.00</span>초</div>
@@ -40,12 +46,44 @@
     </section>
 
     <p class="help"><kbd>Space</kbd>/<kbd>↑</kbd> 점프 · <kbd>↓</kbd> 숙이기(0.45초, 공중에서 누르면 빨리 착지) · <kbd>R</kbd> 재시작</p>
+    </div>
+
+    <div id="battle-view" hidden>
+      <p class="muted">같은 맵(같은 시드)에서 랜덤 AI · 소프트맥스 AI · MLP AI · 나를 동시에 달리게 해 생존 시간을 비교해요.
+        AI는 모두 내 플레이 기록으로 학습했어요.</p>
+      <section class="controls">
+        <label>나 <select id="b-me">
+          <option value="live">직접 조작</option>
+          <option value="ghost">내 기록 고스트</option>
+        </select></label>
+        <label id="b-ghost-wrap" hidden>판 <select id="b-ghost"></select></label>
+        <label>시드 <input id="b-seed" type="number" value="2026" min="1"></label>
+        <button id="b-new-seed" type="button">새 맵</button>
+        <label>배속 <select id="b-speed">
+          <option value="1">1배</option><option value="2">2배</option><option value="4">4배</option><option value="8">8배</option>
+        </select></label>
+        <button id="b-start" type="button">대결 시작</button>
+      </section>
+      <canvas id="battle" width="800" height="560" tabindex="0" aria-label="AI 대결 화면"></canvas>
+      <p id="b-result" class="result" aria-live="polite"></p>
+      <table id="b-board" class="board"></table>
+      <p class="help">막대는 AI가 이번 프레임에 점프·숙이기를 누를 확률, 세로선은 누르는 문턱값 τ예요.
+        직접 조작은 1배속만 가능 · <kbd>R</kbd> 다시 시작</p>
+    </div>
+
   </main>
 
-  <!-- 순서 중요: rng → game → recorder → main -->
+  <!-- 순서 중요: rng → game → recorder → render → ml → main → battle -->
   <script src="js/rng.js"></script>
   <script src="js/game.js"></script>
   <script src="js/recorder.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ml/features.js"></script>
+  <script src="js/ml/softmax.js"></script>
+  <script src="js/ml/mlp.js"></script>
+  <script src="js/ml/agents.js"></script>
+  <script src="js/ml/trained_models.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/battle.js"></script>
 </body>
 </html>

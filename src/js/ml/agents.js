@@ -2,7 +2,7 @@
  * agents.js — 게임을 직접 플레이하는 AI들 (모두 "상태 → 행동" 함수)
  *
  *   랜덤 AI   : 사람이 키를 누른 빈도와 같은 확률로 아무 때나 누른다 (기준선)
- *   모델 AI   : 학습한 모델(softmax / MLP)이 매 프레임 가장 확률 높은 행동을 고른다
+ *   모델 AI   : 학습한 모델(softmax / MLP)의 점프·숙이기 확률이 문턱값 τ를 넘으면 누른다
  *   고스트    : 저장된 내 기록을 그대로 재생한다 (같은 시드에서만)
  */
 
@@ -33,14 +33,18 @@ function makeRandomAgent(actionProbs, seed = 7) {
  */
 function makeModelAgent(model, featureSet = 'base', tau = 0.1) {
   const featurize = AgentDeps.FEATURE_SETS[featureSet];
-  return game => {
+  const agent = game => {
     const obs = game.observe();
     const p = model.predictProba(featurize(obs));
     const pJump = obs.onGround ? p[1] : 0;
     const pDuck = obs.canDuck ? p[2] : 0;
+    agent.last = { pJump, pDuck };   // 화면에 "AI가 지금 얼마나 누르고 싶은지" 보여주기용
     if (Math.max(pJump, pDuck) < tau) return AgentDeps.Action.NONE;
     return pJump >= pDuck ? AgentDeps.Action.JUMP : AgentDeps.Action.DUCK;
   };
+  agent.tau = tau;
+  agent.last = { pJump: 0, pDuck: 0 };
+  return agent;
 }
 
 /** 저장된 판의 입력을 그대로 재생 (그 판과 같은 시드의 게임에서만 의미가 있음) */
