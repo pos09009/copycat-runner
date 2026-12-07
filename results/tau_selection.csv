@@ -15,3 +15,11 @@ softmax_timing,0.1,6.480
 softmax_timing,0.15,3.937
 softmax_timing,0.2,2.978
 softmax_timing,0.3,2.414
+mlp,0.02,4.938
+mlp,0.03,6.261
+mlp,0.05,14.713
+mlp,0.08,27.953
+mlp,0.1,29.299
+mlp,0.15,23.098
+mlp,0.2,13.395
+mlp,0.3,5.161
