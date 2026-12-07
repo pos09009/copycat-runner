@@ -98,7 +98,9 @@ etc/        기타 자료
 
 ## GitHub 저장소
 
-(연결 예정)
+https://github.com/pos09009/copycat-runner
+
+기능마다 `feature/*` 브랜치에서 작업하고 main에 병합했다 (`git log --graph`로 확인 가능).
 
 ## 참고 출처
 
