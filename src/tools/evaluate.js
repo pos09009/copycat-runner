@@ -14,6 +14,7 @@ const path = require('path');
 const { RunnerGame, RULES_VERSION } = require('../js/game.js');
 const { makeRandomAgent, makeModelAgent, playOnce } = require('../js/ml/agents.js');
 const { SoftmaxRegression } = require('../js/ml/softmax.js');
+const { MLP } = require('../js/ml/mlp.js');
 const { TRAINED_MODELS } = require('../js/ml/trained_models.js');
 const EVAL = require('./eval_config.js');
 
@@ -21,7 +22,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const RESULTS_DIR = path.join(ROOT, 'results');
 const DATA_DIR = path.join(ROOT, 'data');
 
-const MODEL_CLASSES = { softmax: SoftmaxRegression };
+const MODEL_CLASSES = { softmax: SoftmaxRegression, mlp: MLP };
 function loadModel(name) {
   const entry = TRAINED_MODELS[name];
   return { ...entry, model: MODEL_CLASSES[entry.model.type].fromJSON(entry.model) };
