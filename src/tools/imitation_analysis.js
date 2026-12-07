@@ -1,7 +1,7 @@
 /**
  * imitation_analysis.js — AI가 "나를 얼마나 닮았나" 분석
  *
- * 실행: node src/tools/imitation_analysis.js   (먼저 train_models.js 실행)
+ * 실행: node src/tools/imitation_analysis.js   (먼저 ./build/train → choose_tau.js 실행)
  * 출력: results/press_timing.csv      누를 때 장애물까지 남은 시간(tti) 분포: 나 vs 각 AI
  *       results/press_timing_summary.csv  평균·표준편차
  *       results/death_causes.csv      무엇에 부딪혀 죽었나 (종류별 비율)

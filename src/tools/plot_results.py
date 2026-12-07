@@ -2,7 +2,7 @@
 plot_results.py — results/ 의 CSV를 그래프(PNG)로 그린다.
 
 실행: python src/tools/plot_results.py      (필요: pip install matplotlib)
-먼저 node 스크립트들(rng_check.js, train_models.js, evaluate.js, imitation_analysis.js, mlp_sweep.js)을 실행해 CSV를 만들어 둔다.
+먼저 README의 실행 방법 2)~5)를 실행해 CSV를 만들어 둔다.
 그래프 글자는 어느 컴퓨터에서나 깨지지 않도록 영어로 쓴다.
 """
 import csv

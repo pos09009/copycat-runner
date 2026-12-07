@@ -1,7 +1,7 @@
 /**
  * evaluate.js — 몬테카를로 평가: 모델별 생존 점수 비교 (기능 F7)
  *
- * 실행: node src/tools/evaluate.js   (먼저 train_models.js 실행)
+ * 실행: node src/tools/evaluate.js   (먼저 ./build/train → choose_tau.js 실행)
  * 출력: results/model_comparison.csv   모델별 평균·표준편차·95% 신뢰구간 (테스트 맵 100개)
  *       results/survival_by_seed.csv   맵마다 모델별 생존 시간 (히스토그램·상자그림용)
  *       results/same_map_vs_me.csv     내가 플레이한 맵에서 AI와 나(고스트) 비교
