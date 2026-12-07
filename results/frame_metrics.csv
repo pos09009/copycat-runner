@@ -1,3 +1,4 @@
 model,val_loss,recall_none,recall_jump,recall_duck,press_frames_ratio
 softmax_base,0.06182,0.8156,0.9855,0.6957,0.19596
 softmax_timing,0.05294,0.9443,0.9275,0.5217,0.06774
+mlp,0.04394,0.9628,0.8551,0.6087,0.04873

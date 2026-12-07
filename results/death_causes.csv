@@ -1,0 +1,5 @@
+player,cactus_ratio,wide_ratio,bar_ratio,deaths
+me,0.424,0.273,0.303,33
+softmax_base,0.570,0.220,0.210,100
+softmax_timing,0.020,0.510,0.470,100
+mlp,0.270,0.240,0.490,100

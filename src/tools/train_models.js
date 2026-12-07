@@ -18,6 +18,7 @@ const { RunnerGame } = require('../js/game.js');
 const { replayRun } = require('../js/recorder.js');
 const { buildDataset } = require('../js/ml/features.js');
 const { SoftmaxRegression } = require('../js/ml/softmax.js');
+const { MLP } = require('../js/ml/mlp.js');
 const { makeModelAgent, playOnce } = require('../js/ml/agents.js');
 const EVAL = require('./eval_config.js');
 
@@ -30,6 +31,9 @@ const MODEL_FILE = path.join(ROOT, 'src', 'js', 'ml', 'trained_models.js');
 const MODEL_SPECS = [
   { name: 'softmax_base', featureSet: 'base', make: D => new SoftmaxRegression(D, 3), fit: { epochs: 600, lr: 1.0, l2: 1e-4 } },
   { name: 'softmax_timing', featureSet: 'timing', make: D => new SoftmaxRegression(D, 3), fit: { epochs: 600, lr: 1.0, l2: 1e-4 } },
+  // MLP는 시간 구간 특징 없이 기본 특징만 준다 → 타이밍 구간을 은닉층이 스스로 배우는지 확인
+  { name: 'mlp', featureSet: 'base', make: D => new MLP([D, 32, 32, 3], 1),
+    fit: { epochs: 20, lr: 0.05, momentum: 0.9, batchSize: 64, l2: 1e-4, seed: 1 }, logEvery: 1 },
 ];
 
 function loadRuns() {
@@ -70,7 +74,7 @@ for (const spec of MODEL_SPECS) {
     ...spec.fit,
     onEpoch: epoch => {
       // 학습·검증 비용을 같은 시점(이번 갱신 후)에 같은 식(정규화항 없는 교차 엔트로피)으로 잰다
-      if (epoch % 20 === 0 || epoch === spec.fit.epochs - 1) {
+      if (epoch % (spec.logEvery || 20) === 0 || epoch === spec.fit.epochs - 1) {
         lossCsv.push(`${spec.name},${epoch + 1},${crossEntropy(model, train.X, train.y).toFixed(5)},${crossEntropy(model, val.X, val.y).toFixed(5)}`);
       }
     },
@@ -113,8 +117,14 @@ fs.mkdirSync(RESULTS_DIR, { recursive: true });
 fs.writeFileSync(path.join(RESULTS_DIR, 'train_loss.csv'), lossCsv.join('\n') + '\n');
 fs.writeFileSync(path.join(RESULTS_DIR, 'tau_selection.csv'), tauCsv.join('\n') + '\n');
 fs.writeFileSync(path.join(RESULTS_DIR, 'frame_metrics.csv'), metricCsv.join('\n') + '\n');
+// 랜덤 AI용: 사람 기록에서 행동별 프레임 비율 (브라우저 대결 모드에서 사용)
+const counts = [0, 0, 0];
+for (const r of runs) for (const ch of r.actions) counts[ch.charCodeAt(0) - 48]++;
+const actionProbs = counts.map(c => +(c / counts.reduce((a, b) => a + b, 0)).toFixed(6));
+
 fs.writeFileSync(MODEL_FILE,
   '// 자동 생성 파일: node src/tools/train_models.js 로 다시 만든다. 직접 고치지 말 것.\n' +
   `const TRAINED_MODELS = ${JSON.stringify(trained)};\n` +
-  "if (typeof module !== 'undefined' && module.exports) module.exports = { TRAINED_MODELS };\n");
+  `const HUMAN_ACTION_PROBS = ${JSON.stringify(actionProbs)};\n` +
+  "if (typeof module !== 'undefined' && module.exports) module.exports = { TRAINED_MODELS, HUMAN_ACTION_PROBS };\n");
 console.log(`모델 저장: ${path.relative(ROOT, MODEL_FILE)}`);
