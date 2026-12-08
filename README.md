@@ -2,8 +2,18 @@
 
 > 소프트웨어랩(EE370) 2026-2 Term Project · 이도엽
 
-내가 직접 플레이한 기록(상태 → 행동)으로 **로지스틱(소프트맥스) 회귀와 MLP를 JavaScript로 직접 구현해 학습**시키고,
+내가 직접 플레이한 기록(상태 → 행동)으로 **로지스틱(소프트맥스) 회귀와 MLP를 C++로 직접 구현해 학습**시키고,
 **같은 랜덤 맵(같은 시드)** 위에서 랜덤 AI · 로지스틱 AI · MLP AI · 나(고스트)의 생존 점수를 비교하는 웹 게임입니다.
+
+| 부분 | 언어 | 파일 |
+|---|---|---|
+| 학습 (7강: 소프트맥스 회귀, MLP, 경사하강법, 역전파) | **C++** (강의와 같은 언어) | `src/cpp/softmax.hpp`, `mlp.hpp`, `train.cpp` |
+| 난수 (5강: LCG, 지수·가우시안·cdf 샘플링) 검증 | **C++** | `src/cpp/rng.hpp`, `rng_check.cpp` |
+| 게임·AI 대결 화면 (브라우저에서 바로 실행) | JavaScript | `src/index.html`, `src/js/` |
+| 결과 그래프 | Python (matplotlib) | `src/tools/plot_results.py` |
+
+게임은 브라우저에서 돌아가야 해서 JavaScript로 만들었고, C++로 학습한 가중치를 불러와 순전파(확률 계산)만 한다.
+난수 생성기는 C++(`rng.hpp`)과 JS(`rng.js`)가 같은 식이라, 같은 시드에서 난수 1000개가 똑같이 나오는 것을 확인했다.
 
 ## 연계 강의
 
@@ -16,9 +26,10 @@
 ## 개발 환경
 
 - OS: Windows 11 / Linux (브라우저만 있으면 실행 가능)
-- 언어: JavaScript (ES2020, 라이브러리 없음), HTML5 Canvas
-- 분석 스크립트 실행: Node.js 22.x
-- 외부 라이브러리: 없음 (모든 ML·난수 코드를 직접 구현)
+- 언어: C++17 (학습·난수 검증), JavaScript ES2020 + HTML5 Canvas (게임), Python 3 (그래프)
+- 컴파일러: g++ 13 (MinGW-w64 또는 Linux). Visual Studio도 가능: `cl /O2 /std:c++17 /EHsc src\cpp\train.cpp /Fe:build\train.exe`
+- 스크립트 실행: Node.js 22.x
+- 외부 라이브러리: 없음 (C++ 표준 라이브러리만 사용, 모든 ML·난수 코드를 직접 구현). 그래프만 matplotlib
 
 ## 실행 방법
 
@@ -28,8 +39,14 @@
 start src/index.html          # Windows
 xdg-open src/index.html       # Linux
 
-# 2) 난수 분포 검증 (5강): 결과가 results/ 에 CSV로 저장됨
-node src/tools/rng_check.js
+# (C++ 빌드, 최초 1회) 저장소 맨 위 폴더에서
+mkdir build
+g++ -O2 -std=c++17 -o build/train src/cpp/train.cpp
+g++ -O2 -std=c++17 -o build/rng_check src/cpp/rng_check.cpp
+
+# 2) 난수 분포 검증 (5강, C++): 이론 평균·분산과 비교, 결과는 results/ 에 저장
+./build/rng_check
+node src/tools/game_gap_check.js   # 게임(JS) 난수가 C++과 같은지 + 실제 게임 속 장애물 간격 검증
 
 # 3) 난이도 설계 검증 (조합별 피하기 가능 간격, 전수 탐색으로 모든 맵 통과 가능 여부)
 node src/tools/pair_feasibility.js
@@ -39,11 +56,14 @@ node src/tools/difficulty_check.js
 node src/tools/replay_check.js
 
 # 5) AI 학습 → 평가 → 그래프 (7강)
-node src/tools/gradient_check.js   # MLP 역전파 기울기를 수치 미분과 비교 (정확성 확인)
-node src/tools/train_models.js     # 기록으로 학습, src/js/ml/trained_models.js 생성 (약 1분)
+node src/tools/export_dataset.js   # 플레이 기록 → 학습 데이터 CSV (data/generated/)
+./build/train gradcheck            # C++: MLP 역전파 기울기를 수치 미분과 비교 (정확성 확인)
+./build/train                      # C++: 소프트맥스 2개·MLP 학습 → results/model_weights.json (약 10초)
+node src/tools/choose_tau.js       # 검증 맵에서 문턱값 τ 선택 → src/js/ml/trained_models.js (게임이 불러감)
 node src/tools/evaluate.js         # 처음 보는 테스트 맵 100개에서 모델별 생존 시간
 node src/tools/imitation_analysis.js  # 누르는 타이밍·죽는 원인을 나와 비교 ("얼마나 닮았나")
-node src/tools/mlp_sweep.js        # 은닉층 수·크기 실험 (약 5분)
+./build/train sweep                # C++: MLP 구조 실험 24개 학습
+node src/tools/mlp_sweep.js        # 구조 실험 모델을 검증 맵에서 평가 (약 5분)
 pip install matplotlib             # 그래프용 (최초 1회)
 python src/tools/plot_results.py   # results/*.png 생성
 ```
@@ -92,8 +112,8 @@ etc/        기타 자료
 
 | 도구 | 용도 | 검증 방법 |
 |---|---|---|
-| Claude | 주제 기획, 게임 뼈대·난수 생성기 초안 작성 | 강의자료(5강) 공식과 대조, `rng_check.js`로 이론 평균·분산과 비교 |
-| Claude | 소프트맥스 회귀·MLP(역전파) 코드 초안 | 7강 공식과 한 줄씩 대조, `gradient_check.js`로 역전파 기울기를 수치 미분과 비교(최대 상대 오차 1e-9), 학습 곡선이 내려가는지 확인, 학습·튜닝에 안 쓴 테스트 맵으로만 최종 평가 |
+| Claude | 주제 기획, 게임 뼈대·난수 생성기 초안 작성 | 강의자료(5강) 공식과 대조, `rng_check.cpp`로 이론 평균·분산과 비교(오차 0.5% 이내), C++과 JS 난수 1000개 일치 확인 |
+| Claude | 소프트맥스 회귀·MLP(역전파) 코드 초안 (처음엔 JS로 작성 → 강의와 같은 C++로 옮김) | 7강 C++ 예제(forward/loss/gradient 구조)와 한 줄씩 대조, `train gradcheck`로 역전파 기울기를 수치 미분과 비교(최대 상대 오차 1.3e-9), C++ 학습 결과가 이전 JS 구현과 같은지 비교(검증 비용·생존 시간 소수 3자리까지 같음), 학습·튜닝에 안 쓴 테스트 맵으로만 최종 평가 |
 | Claude | AI 대결 화면(브라우저) | 브라우저 대결 결과가 Node 평가와 같은지 확인 (예: 맵 16817에서 MLP 41.42초, 소프트맥스 2.65초로 `same_map_vs_me.csv`와 일치) |
 
 ## GitHub 저장소

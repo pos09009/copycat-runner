@@ -1,6 +1,8 @@
 # 코드 설명 노트 2 — 소프트맥스 회귀 AI (7강)
 
-발표·질문 대비용입니다. 관련 파일: `src/js/ml/features.js`, `src/js/ml/softmax.js`, `src/js/ml/agents.js`, `src/tools/train_models.js`, `src/tools/evaluate.js`
+발표·질문 대비용입니다. 관련 파일: **학습(C++)** `src/cpp/softmax.hpp`, `src/cpp/train.cpp` · 게임 연결(JS) `src/js/ml/features.js`, `src/js/ml/softmax.js`(순전파만), `src/js/ml/agents.js`, `src/tools/export_dataset.js`, `src/tools/choose_tau.js`, `src/tools/evaluate.js`
+
+흐름: 기록 재생 → 특징 CSV (`export_dataset.js`) → **C++ 경사하강법 학습** (`./build/train`) → 가중치 JSON → τ 선택·게임에 넣기 (`choose_tau.js`) → 테스트 맵 평가 (`evaluate.js`)
 
 ## 1. 무엇을 학습하나 (행동 모방, behavior cloning)
 - 입력 x: 매 프레임의 게임 상태를 숫자 18개로 정리한 것 (`features.js`)
@@ -20,7 +22,7 @@
 | 학습 | 경사하강법 | 경사하강법, 기울기 = (p_k − [정답=k]) · x |
 
 - 클래스가 2개면 소프트맥스 = 로지스틱 회귀 (질문 나오면 이렇게 답하기)
-- `softmax.js`의 `fit()`: 모든 데이터에 대해 기울기를 더하고 평균 → w ← w − η·기울기, 600번 반복 (η = 1.0)
+- `softmax.hpp`의 `fit()`: 모든 데이터에 대해 기울기를 더하고 평균 → w ← w − η·기울기, 600번 반복 (η = 1.0). 7강 Example 3(로지스틱 회귀 C++)의 `forward` → `loss` → `gradient` → `w -= lr * grad` 구조와 같다
 - `z - zMax`: 지수함수 오버플로 방지. 모든 z에서 같은 값을 빼도 softmax 결과는 같음
 
 ## 3. 어려웠던 점과 해결 (발표 "분석·고찰"에 쓰기 좋음)
