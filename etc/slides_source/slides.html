@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Copycat Runner 발표자료</title>
+<!-- 발표자료 원본: 이 파일을 고친 뒤 node etc/slides_source/build_pdf.js 로 slides/발표자료.pdf 를 다시 만든다 -->
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root {
+    --navy: #1F3A5F; --ink: #22252a; --muted: #6b6f76; --line: #d9dde3; --soft: #f2f5f9;
+    --blue: #2f6fdf; --orange: #d9822b; --human: #e07a5f; --green: #3f8f4f; --purple: #8a5cc9; --gray: #8a8f98;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "NanumBarunGothic", "NanumGothic", sans-serif; color: var(--ink); background: #fff; }
+  .slide { width: 1280px; height: 720px; padding: 52px 64px 40px; position: relative; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; }
+  .slide:last-child { page-break-after: auto; }
+  h1, h2, h3 { font-family: "NanumSquare", "NanumBarunGothic", sans-serif; font-weight: 700; }
+  h2 { font-size: 34px; color: var(--navy); margin-bottom: 6px; letter-spacing: -0.5px; }
+  .kicker { font-size: 15px; color: var(--muted); margin-bottom: 24px; }
+  .num { position: absolute; right: 40px; bottom: 22px; font-size: 13px; color: var(--muted); }
+  .tag { position: absolute; left: 64px; bottom: 22px; font-size: 13px; color: var(--muted); }
+  .bar { position: absolute; left: 0; top: 0; width: 100%; height: 8px; background: var(--navy); }
+  p, li { font-size: 21px; line-height: 1.55; }
+  ul { padding-left: 24px; }
+  li { margin-bottom: 8px; }
+  b, strong { color: var(--navy); }
+  .row { display: flex; gap: 32px; flex: 1; min-height: 0; }
+  .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .img { width: 100%; object-fit: contain; }
+  .card { background: var(--soft); border-radius: 10px; padding: 18px 22px; }
+  .card h3 { font-size: 20px; color: var(--navy); margin-bottom: 8px; }
+  .card p, .card li { font-size: 18px; line-height: 1.5; }
+  .big { font-size: 46px; font-weight: 700; font-family: "NanumSquare", sans-serif; }
+  .caption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 18px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+  th { color: var(--muted); font-weight: 400; font-size: 15px; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .ok { color: var(--green); font-weight: 700; }
+  .warn { color: var(--orange); font-weight: 700; }
+  code, .code { font-family: "NanumGothicCoding", monospace; }
+  .code { background: #1f2329; color: #e6e8eb; border-radius: 8px; padding: 14px 18px; font-size: 15px; line-height: 1.5; white-space: pre; }
+  .code .c { color: #8fa1b3; }
+  .formula { font-size: 22px; background: var(--soft); border-left: 5px solid var(--navy); padding: 12px 18px; margin: 8px 0 14px; line-height: 1.6; }
+  .pill { display: inline-block; padding: 3px 12px; border-radius: 99px; font-size: 15px; color: #fff; margin-right: 6px; }
+  /* flow diagram */
+  .flow { display: flex; align-items: stretch; gap: 0; margin: 8px 0 22px; }
+  .node { flex: 1; border: 2px solid var(--navy); border-radius: 10px; padding: 12px 10px; text-align: center; font-size: 17px; line-height: 1.4; background: #fff; }
+  .node small { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .node.cpp { background: #e8eef5; }
+  .arrow { width: 34px; display: flex; align-items: center; justify-content: center; color: var(--navy); font-size: 26px; }
+</style>
+</head>
+<body>
+
+<!-- 1. 표지 -->
+<section class="slide" style="justify-content:center; background: linear-gradient(135deg, #1F3A5F 0%, #2b5285 100%); color:#fff;">
+  <p style="font-size:20px; opacity:.8; margin-bottom:18px;">EE370 소프트웨어랩 · 2026-2 Term Project</p>
+  <h1 style="font-size:64px; letter-spacing:-1px; margin-bottom:14px;">Copycat Runner</h1>
+  <p style="font-size:30px; margin-bottom:46px;">내 플레이 기록을 따라 배우는 러너 게임 AI와 모델별 생존 점수 대결</p>
+  <p style="font-size:20px; opacity:.9;">이도엽 · 2022104300</p>
+  <p style="font-size:16px; opacity:.7; margin-top:6px;">github.com/pos09009/copycat-runner</p>
+  <div style="position:absolute; right:64px; bottom:60px; text-align:right; font-size:17px; opacity:.85; line-height:1.7;">
+    7강 Machine Learning (핵심)<br>5강 Random processing<br>12~14강 Git · 바이브코딩
+  </div>
+</section>
+
+<!-- 2. 동기와 목표 -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>동기와 목표</h2>
+  <p class="kicker">수업의 회귀는 “주어진 표”를 맞혔다. 내가 직접 만든 데이터라면?</p>
+  <div style="display:flex; gap:24px; margin-bottom:22px;">
+    <div class="card" style="flex:1;">
+      <h3>질문</h3>
+      <ul>
+        <li>내 게임 습관(언제 점프하고 언제 숙이는지)을 데이터로 삼으면 AI가 <b>나를 얼마나 닮을 수 있을까?</b></li>
+        <li>모델을 선형(로지스틱) → MLP로 키우면 무엇이 달라질까?</li>
+      </ul>
+    </div>
+    <div class="card" style="flex:1;">
+      <h3>만든 것</h3>
+      <ul>
+        <li>브라우저 러너 게임 + 플레이 기록 저장·재생</li>
+        <li>C++로 직접 구현한 소프트맥스 회귀 · MLP (행동 모방)</li>
+        <li>랜덤 · 소프트맥스 · MLP · 나가 <b>같은 맵</b>을 달리는 AI 대결 모드</li>
+      </ul>
+    </div>
+  </div>
+  <img class="img" src="../../results/play_canvas.png" style="max-height:250px;">
+  <p class="caption">게임 화면 (파랑 = 나, 초록 = 선인장, 빨강 = 천장 기둥) · Space/↑ 점프, ↓ 숙이기 0.45초</p>
+  <div class="num">2</div>
+</section>
+
+<!-- 3. 시스템 구성 -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>전체 구성</h2>
+  <p class="kicker">강의 핵심(학습·난수)은 강의와 같은 C++, 게임은 설치 없이 도는 브라우저(JavaScript)</p>
+  <div class="flow">
+    <div class="node">① 내가 플레이<small>브라우저 게임 (JS)</small></div>
+    <div class="arrow">→</div>
+    <div class="node">② 기록 저장<small>시드 + 매 프레임 입력</small></div>
+    <div class="arrow">→</div>
+    <div class="node">③ 재생 → 특징 CSV<small>상태 18개 → 누른 키</small></div>
+    <div class="arrow">→</div>
+    <div class="node cpp">④ 학습 <b>(C++)</b><small>소프트맥스 · MLP</small></div>
+    <div class="arrow">→</div>
+    <div class="node">⑤ 가중치 → 게임 AI<small>평가 · AI 대결 모드</small></div>
+  </div>
+  <table>
+    <tr><th style="width:26%">부분</th><th style="width:18%">언어</th><th>강의 연계</th></tr>
+    <tr><td>소프트맥스 회귀 · MLP 학습</td><td><b>C++</b></td><td>7강: 로지스틱 회귀를 클래스 3개로 확장, 은닉층 + 역전파, 경사하강법</td></tr>
+    <tr><td>난수 생성 · 분포 검증</td><td><b>C++</b></td><td>5강: LCG, 지수분포(역변환), 가우시안(Box-Muller), pdf→cdf 샘플링</td></tr>
+    <tr><td>게임 · AI 대결 화면</td><td>JavaScript</td><td>12~14강: 바이브코딩으로 개발, 기능별 브랜치 · PR</td></tr>
+    <tr><td>결과 그래프</td><td>Python</td><td>matplotlib</td></tr>
+  </table>
+  <p class="caption" style="margin-top:12px;">게임 안의 난수는 C++과 같은 식(같은 시드에서 난수 1000개 일치 확인), 외부 ML 라이브러리 없음</p>
+  <div class="num">3</div>
+</section>
+
+<!-- 4. 게임 설계 -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>게임 설계: 반응 속도보다 “컨트롤”</h2>
+  <p class="kicker">직접 플레이하며 AI와 4번 고친 난이도 (바이브코딩)</p>
+  <div class="row">
+    <div class="col">
+      <table style="margin-bottom:18px;">
+        <tr><th>장애물</th><th>피하는 법</th><th class="n">등장 비율</th></tr>
+        <tr><td><span class="pill" style="background:var(--green)">선인장</span></td><td>점프</td><td class="n">50%</td></tr>
+        <tr><td><span class="pill" style="background:var(--green)">넓은 선인장</span></td><td>점프 (타이밍 더 빡빡)</td><td class="n">30%</td></tr>
+        <tr><td><span class="pill" style="background:#c4553a">천장 기둥</span></td><td>숙이기만 가능</td><td class="n">20%</td></tr>
+      </table>
+      <ul>
+        <li>1/60초 고정 간격 시뮬레이션 → <b>같은 시드 + 같은 입력 = 같은 결과</b></li>
+        <li>숙이기는 0.45초만, 이후 0.25초 쿨다운 (계속 숙이기 무적 방지)</li>
+        <li>완벽한 플레이로는 모든 맵 통과 가능: 입력 전수 탐색(BFS)으로 <b>60/60</b> 확인</li>
+      </ul>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3>플레이 피드백 → 수정</h3>
+        <ol style="padding-left:22px;">
+          <li>숙이기 장애물을 점프로 넘음 → 점프로 못 넘는 <b>천장 기둥</b></li>
+          <li>반응 속도 싸움 → 속도는 낮추고 <b>장애물 빈도</b>를 키움</li>
+          <li>“너무 쉽다” → 빈도 증가율 5배</li>
+          <li>“18초 이후도 쉽다” → 최대 빈도 10, 앞·뒤 장애물 <b>조합별 최소 간격</b></li>
+        </ol>
+      </div>
+      <p class="caption" style="margin-top:10px;">조합별 최소 간격(0.35~0.65초)은 두 장애물을 모두 피할 수 있는 입력 타이밍을 전부 시험해 정함</p>
+    </div>
+  </div>
+  <div class="num">4</div>
+</section>
+
+<!-- 5. 5강 랜덤 -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>5강 Random: 장애물 생성 확률 모델</h2>
+  <div class="formula">간격 = 최소 간격(앞·뒤 종류) + Exp(α(t)),&nbsp;&nbsp; α(t) = min(10, 0.6 + 0.3·t) [회/초] &nbsp;→ 점점 빨라지는 포아송 과정</div>
+  <div class="row">
+    <div class="col">
+      <img class="img" src="../../results/rng_gap_by_time.png" style="max-height:330px;">
+      <p class="caption">시간 구간별 평균 간격: 측정(100판, 19,176개) vs 이론 최소 간격 + 1/α(t)</p>
+    </div>
+    <div class="col">
+      <table>
+        <tr><th>검증 (C++, 10만 개)</th><th class="n">측정</th><th class="n">이론</th><th class="n">오차</th></tr>
+        <tr><td>지수분포 평균 (α=0.6)</td><td class="n">1.6651</td><td class="n">1.6667</td><td class="n">0.09%</td></tr>
+        <tr><td>지수분포 분산</td><td class="n">2.7697</td><td class="n">2.7778</td><td class="n">0.29%</td></tr>
+        <tr><td>가우시안 평균 N(42, 6²)</td><td class="n">42.005</td><td class="n">42</td><td class="n">0.01%</td></tr>
+        <tr><td>가우시안 분산</td><td class="n">36.12</td><td class="n">36</td><td class="n">0.34%</td></tr>
+        <tr><td>종류 비율 (cdf)</td><td class="n" colspan="2">.501 : .299 : .199</td><td class="n">0.0014</td></tr>
+      </table>
+      <div class="card" style="margin-top:14px;">
+        <p><b>게임 속 간격</b> z = (간격 − 최소 간격)·α(t) → Exp(1)이어야 함<br>
+        평균 1.005 (0.5%), 분산 1.011 (1.1%)</p>
+        <p class="caption">분산 1.1%는 표본 1.9만 개의 표준오차(약 2%) 안 → 이론과 일치</p>
+      </div>
+    </div>
+  </div>
+  <div class="num">5</div>
+</section>
+
+<!-- 6. 데이터 -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>학습 데이터: 내 플레이 33판</h2>
+  <p class="kicker">한 판은 “시드 + 매 프레임 입력(0/1/2)”만 저장 → 재생하면 판 전체가 그대로 재현</p>
+  <div class="row">
+    <div class="col">
+      <div style="display:flex; gap:18px; margin-bottom:22px;">
+        <div class="card" style="flex:1;"><div class="big">33<span style="font-size:22px;">판</span></div><p class="caption">27,144 프레임</p></div>
+        <div class="card" style="flex:1;"><div class="big">13.7<span style="font-size:22px;">초</span></div><p class="caption">내 평균 생존 (최고 22.1초)</p></div>
+        <div class="card" style="flex:1;"><div class="big">33/33</div><p class="caption">재생 결과 일치</p></div>
+      </div>
+      <table>
+        <tr><th>정답(행동)</th><th class="n">프레임 수</th><th class="n">비율</th></tr>
+        <tr><td>가만히</td><td class="n">26,716</td><td class="n"><b>98.4%</b></td></tr>
+        <tr><td>점프</td><td class="n">330</td><td class="n">1.2%</td></tr>
+        <tr><td>숙이기</td><td class="n">98</td><td class="n">0.4%</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="card">
+        <h3>입력 x: 상태 특징 18개 (대략 0~1로 맞춤)</h3>
+        <ul>
+          <li>다음 장애물에 <b>닿기까지 시간</b>(거리 ÷ 속도), 종류, 폭, 높이</li>
+          <li>그다음 장애물까지 시간과 종류</li>
+          <li>내 높이·속도, 땅에 있는지, 숙이는 중인지, 숙일 수 있는지, 게임 속도</li>
+        </ul>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <h3>나누기</h3>
+        <ul>
+          <li>학습 27판 / 검증 6판 (5판 중 1판)</li>
+          <li>문턱값 고르기: <b>검증 맵 30개</b> · 최종 비교: <b>테스트 맵 100개</b> (학습·튜닝에 한 번도 안 씀)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="num">6</div>
+</section>
+
+<!-- 7. 소프트맥스 + τ -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>7강 확장 ①: 소프트맥스 회귀와 문턱값 τ</h2>
+  <div class="row">
+    <div class="col">
+      <div class="formula" style="font-size:20px;">z<sub>k</sub> = w<sub>k</sub>·x + b<sub>k</sub>,&nbsp; p<sub>k</sub> = e<sup>z<sub>k</sub></sup> / Σ e<sup>z<sub>j</sub></sup><br>J = −log p<sub>정답</sub>,&nbsp; ∂J/∂w<sub>k</sub> = (p<sub>k</sub> − [정답=k])·x</div>
+      <p style="font-size:18px; margin-bottom:10px;">로지스틱 회귀를 클래스 3개(가만히·점프·숙이기)로 넓힘. 클래스 2개면 7강 로지스틱 회귀와 같다.</p>
+      <div class="code"><span class="c">// src/cpp/softmax.hpp — 7강 Example 3과 같은 구조</span>
+double err = p[k] - (k == y[n] ? 1.0 : 0.0);
+gb[k] += err;
+for (int i = 0; i &lt; D; i++) gW[k][i] += err * X[n][i];
+...
+W[k][i] -= lr * (gW[k][i] / N + l2 * W[k][i]);</div>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:12px;">
+        <h3>문제: 가장 큰 확률을 고르면 아무 키도 안 누름</h3>
+        <p>프레임의 98.4%가 “가만히” → 점프 확률이 가장 높은 순간도 0.2~0.3 → 첫 장애물에서 죽음 (2.4초)</p>
+        <p style="margin-top:6px;"><b>해결</b>: 점프·숙이기 확률이 <b>τ</b>를 넘는 순간 누름. τ는 검증 맵에서 직접 플레이시켜 선택</p>
+      </div>
+      <img class="img" src="../../results/tau_selection.png" style="max-height:255px;">
+    </div>
+  </div>
+  <div class="num">7</div>
+</section>
+
+<!-- 8. 선형 한계 -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>7강 확장 ②: 선형 모델의 한계와 시간 구간 특징</h2>
+  <p class="kicker">나는 장애물에 닿기 0.1~0.3초 “사이”에 점프한다. 선형 모델은 이런 구간을 그릴 수 있을까?</p>
+  <div class="row">
+    <div class="col">
+      <div class="card" style="margin-bottom:16px;">
+        <h3>선형 모델: z = w·t + …</h3>
+        <p>닿기까지 시간 t에 대해 점수가 한 방향으로만 변함 → “너무 이르지도 늦지도 않을 때만”을 표현 못 함</p>
+        <p style="margin-top:8px;">기본 특징 18개 → 테스트 맵 <b>4.7초</b> (랜덤 2.6초)</p>
+      </div>
+      <div class="card">
+        <h3>시간 구간 특징 추가 (다항 회귀에서 x²를 넣는 것과 같은 아이디어)</h3>
+        <p>t를 0.05초 구간마다 0/1로 펼친 특징 26개 추가 → 구간마다 다른 가중치</p>
+        <p style="margin-top:8px;">→ 테스트 맵 <b>10.9초</b> (2.3배 향상)</p>
+      </div>
+    </div>
+    <div class="col" style="justify-content:center;">
+      <table style="font-size:20px;">
+        <tr><th>모델</th><th class="n">특징 수</th><th class="n">검증 비용</th><th class="n">테스트 맵 생존</th></tr>
+        <tr><td>소프트맥스 (기본)</td><td class="n">18</td><td class="n">0.0618</td><td class="n">4.7초</td></tr>
+        <tr><td>소프트맥스 (+시간 구간)</td><td class="n">44</td><td class="n">0.0529</td><td class="n">10.9초</td></tr>
+      </table>
+      <p style="margin-top:28px; font-size:20px;">하지만 구간을 <b>사람이 직접</b> 정해 줘야 한다<br>→ 은닉층이 이걸 <b>스스로</b> 배울 수 있을까? <b>MLP</b></p>
+    </div>
+  </div>
+  <div class="num">8</div>
+</section>
+
+<!-- 9. MLP -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>7강 확장 ③: MLP와 역전파 (C++ 직접 구현)</h2>
+  <p class="kicker">입력 18 → 은닉 32 (tanh) → 은닉 32 (tanh) → 출력 3 (softmax) · 시간 구간 특징 없이 기본 특징만</p>
+  <div class="row">
+    <div class="col">
+      <div class="formula" style="font-size:19px;">출력층 δ = p − onehot(정답)<br>∂J/∂W = δ · (그 층 입력)ᵀ,&nbsp; ∂J/∂b = δ<br>아래층 δ = (Wᵀ δ) ⊙ (1 − h²) &nbsp;<span class="caption">← tanh′</span></div>
+      <ul style="margin-top:4px;">
+        <li style="font-size:18px;">미니배치 64 + 모멘텀 0.9, 20 epoch, Xavier 초기화(5강 가우시안)</li>
+        <li style="font-size:18px;"><b>역전파 검증</b>: 가중치를 ±ε 바꾼 수치 미분과 비교 → 최대 상대 오차 <b>1.3 × 10⁻⁹</b></li>
+        <li style="font-size:18px;">검증 비용 0.0618 → 0.0529 → <b>0.0439</b> (소프트맥스 대비 가장 낮음)</li>
+      </ul>
+    </div>
+    <div class="col">
+      <img class="img" src="../../results/train_loss_curve.png" style="max-height:300px;">
+      <p class="caption">학습(실선)·검증(점선) 비용이 같이 내려감 → 과적합 없음</p>
+    </div>
+  </div>
+  <div class="num">9</div>
+</section>
+
+<!-- 10. 결과 -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>결과: 처음 보는 맵 100개에서 생존 시간</h2>
+  <div class="row">
+    <div class="col" style="flex:1.25;">
+      <img class="img" src="../../results/model_survival_bar.png" style="max-height:470px;">
+    </div>
+    <div class="col">
+      <table>
+        <tr><th>플레이어</th><th class="n">평균 ± 95% CI</th><th class="n">랜덤 대비</th></tr>
+        <tr><td>랜덤 AI</td><td class="n">2.6 ± 0.1초</td><td class="n">1.0배</td></tr>
+        <tr><td>소프트맥스 (기본)</td><td class="n">4.7 ± 0.4초</td><td class="n">1.8배</td></tr>
+        <tr><td>소프트맥스 (+구간)</td><td class="n">10.9 ± 1.4초</td><td class="n">4.2배</td></tr>
+        <tr><td><b>MLP</b></td><td class="n"><b>28.7 ± 2.6초</b></td><td class="n"><b>11.1배</b></td></tr>
+        <tr><td>나 (33판)</td><td class="n">13.7 ± 1.4초</td><td class="n">5.3배</td></tr>
+      </table>
+      <div class="card" style="margin-top:16px;">
+        <p><b>같은 맵 비교</b> (내가 플레이한 33개 맵)</p>
+        <p>나 13.7초 · 소프트맥스(+구간) 9.7초 · <b>MLP 30.2초</b></p>
+        <p>MLP가 나보다 오래 버틴 맵: <b>29 / 33</b></p>
+      </div>
+    </div>
+  </div>
+  <div class="num">10</div>
+</section>
+
+<!-- 11. 얼마나 닮았나 -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>분석 ①: MLP는 나를 얼마나 닮았나?</h2>
+  <p class="kicker">점프·숙이기를 누른 순간, 장애물까지 남은 시간의 분포</p>
+  <div class="row">
+    <div class="col" style="flex:1.35;">
+      <img class="img" src="../../results/press_timing.png" style="max-height:330px;">
+    </div>
+    <div class="col">
+      <table>
+        <tr><th>점프 시점</th><th class="n">평균</th><th class="n">표준편차</th></tr>
+        <tr><td style="color:var(--human)"><b>나</b></td><td class="n">0.19초 전</td><td class="n">0.11초</td></tr>
+        <tr><td>MLP</td><td class="n">0.21초 전</td><td class="n"><b>0.07초</b></td></tr>
+        <tr><td>소프트맥스(+구간)</td><td class="n">0.26초 전</td><td class="n">0.05초</td></tr>
+      </table>
+      <div class="card" style="margin-top:16px;">
+        <p>MLP: 평균은 나와 0.02초 차이, 모양도 나처럼 부드럽게 퍼짐</p>
+        <p style="margin-top:6px;">소프트맥스(+구간): 구간 경계 하나에 몰림 (뾰족한 봉우리)</p>
+        <p style="margin-top:10px;">→ MLP는 <b>“내 습관은 따라 하되 손 떨림 실수는 없는 나”</b>. 같은 상황에서 늘 같은 판단을 하니 나보다 오래 버틴다</p>
+      </div>
+    </div>
+  </div>
+  <div class="num">11</div>
+</section>
+
+<!-- 12. 한계 + 구조 실험 -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>분석 ②: 약점과 구조 실험</h2>
+  <div class="row">
+    <div class="col">
+      <div class="card" style="margin-bottom:14px;">
+        <h3>약점: 숙이기</h3>
+        <table style="font-size:17px;">
+          <tr><th>죽은 원인</th><th class="n">선인장</th><th class="n">넓은</th><th class="n">기둥</th></tr>
+          <tr><td>나</td><td class="n">42%</td><td class="n">27%</td><td class="n">30%</td></tr>
+          <tr><td>MLP</td><td class="n">27%</td><td class="n">24%</td><td class="n"><b>49%</b></td></tr>
+        </table>
+        <p style="margin-top:8px;">숙이기 데이터가 점프의 1/4 (98 vs 330프레임) → 프레임 재현율도 숙이기 61% (점프 86%)</p>
+      </div>
+      <div class="card">
+        <h3>한계와 솔직한 점</h3>
+        <ul>
+          <li>초기화 시드에 따라 검증 생존이 ±4초 흔들림. 최종 모델(29.3초)은 같은 구조 3개 평균(27.3초)보다 운이 좋은 편</li>
+          <li>사람은 테스트 맵 100개를 직접 하지 않음 → 같은 맵 33개 비교로 보완</li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <img class="img" src="../../results/mlp_sweep.png" style="max-height:330px;">
+      <p class="caption">검증 맵에서만 비교 (테스트 맵은 최종 비교에 한 번만 사용)</p>
+      <ul style="margin-top:8px;">
+        <li style="font-size:18px;">은닉층 2개 &gt; 1개 (약 +4초): 층을 쌓으면 더 복잡한 타이밍 판단 가능</li>
+        <li style="font-size:18px;">노드 32개 이상은 차이 없음 → 32개 선택</li>
+      </ul>
+    </div>
+  </div>
+  <div class="num">12</div>
+</section>
+
+<!-- 13. 데모 -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>AI 대결 모드 (시연)</h2>
+  <p class="kicker">같은 시드로 게임 4개를 만들고 1/60초씩 함께 진행 → 네 명이 완전히 같은 맵을 달림</p>
+  <div class="row">
+    <div class="col" style="flex:1.3;">
+      <img class="img" src="../../results/battle_canvas.png" style="max-height:540px;">
+    </div>
+    <div class="col" style="justify-content:center;">
+      <ul>
+        <li><span class="pill" style="background:var(--gray)">랜덤</span> 내 키 입력 빈도로 아무 때나</li>
+        <li><span class="pill" style="background:var(--purple)">소프트맥스</span> 선형 + 시간 구간</li>
+        <li><span class="pill" style="background:var(--orange)">MLP</span> 은닉층 2개</li>
+        <li><span class="pill" style="background:var(--blue)">나</span> 직접 조작 또는 저장된 판 고스트</li>
+      </ul>
+      <p style="margin-top:14px;">막대 = AI가 지금 누를 확률, 세로선 = 문턱값 τ. 선을 넘는 순간 누른다</p>
+      <p class="caption" style="margin-top:12px;">맵 16817, 약 8.6초 지점: 랜덤·소프트맥스는 탈락, MLP와 나(고스트)는 같은 장애물을 넘는 중. 최종 MLP 41.42초, 나 22.12초 (C++/Node 평가와 같은 값)</p>
+    </div>
+  </div>
+  <div class="num">13</div>
+</section>
+
+<!-- 14. Git · AI 활용 -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>Git 이력과 AI 활용</h2>
+  <div class="row">
+    <div class="col">
+      <div class="card" style="margin-bottom:14px;">
+        <h3>Git (12강)</h3>
+        <ul>
+          <li>기능마다 <code>feature/*</code> 브랜치 → main에 병합 (기능 브랜치 11개)</li>
+          <li>GitHub에서 PR로 병합 (PR #1, #2)</li>
+          <li>JS 프로토타입 → 강의 언어 <b>C++로 정식 구현</b>한 과정이 이력에 남음</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>바이브코딩 (13~14강)</h3>
+        <p>게임·대결 화면은 AI와 대화하며 만들고, 직접 플레이한 피드백으로 난이도를 4번 수정</p>
+      </div>
+    </div>
+    <div class="col">
+      <table style="font-size:16px;">
+        <tr><th>AI(Claude)에게 맡긴 일</th><th>내가 검증한 방법</th></tr>
+        <tr><td>난수 생성기 초안</td><td>5강 공식과 대조, 10만 개 평균·분산 vs 이론 (오차 0.34% 이내)</td></tr>
+        <tr><td>소프트맥스·MLP 학습 코드</td><td>7강 C++ 예제 구조와 대조, 역전파 수치 미분(1.3×10⁻⁹), 학습·검증 비용 곡선</td></tr>
+        <tr><td>JS → C++ 이식</td><td>결과 파일 비교: 검증 비용·생존 시간이 이전과 같음, 난수 1000개 일치</td></tr>
+        <tr><td>게임·대결 화면</td><td>기록 33판 재생 일치, 브라우저 결과 = 평가 스크립트 결과</td></tr>
+        <tr><td>평가 설계</td><td>학습·검증·테스트 맵 분리, 테스트 맵은 최종 비교에만</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="num">14</div>
+</section>
+
+<!-- 15. 결론 -->
+<section class="slide">
+  <div class="bar"></div>
+  <h2>결론</h2>
+  <div class="row">
+    <div class="col" style="flex:1.2;">
+      <table>
+        <tr><th>계획서의 성공 기준</th><th class="n">결과</th><th></th></tr>
+        <tr><td>난수 평균·분산 오차 1% 이내 (10만 개)</td><td class="n">최대 0.34%</td><td class="ok">달성</td></tr>
+        <tr><td>기록 재생 100% 일치</td><td class="n">33 / 33</td><td class="ok">달성</td></tr>
+        <tr><td>완벽한 플레이로 모든 맵 통과</td><td class="n">60 / 60</td><td class="ok">달성</td></tr>
+        <tr><td>소프트맥스 ≥ 랜덤 3배</td><td class="n">4.2배 (+구간)</td><td class="ok">달성</td></tr>
+        <tr><td>MLP ≥ 내 평균의 80%</td><td class="n">210%</td><td class="ok">달성</td></tr>
+        <tr><td>역전파 오차 10⁻⁵ 이내</td><td class="n">1.3 × 10⁻⁹</td><td class="ok">달성</td></tr>
+      </table>
+      <p class="caption" style="margin-top:6px;">소프트맥스(기본 특징)는 1.8배로 기준 미달 → 시간 구간 특징이 필요했던 이유</p>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:14px;">
+        <h3>배운 점</h3>
+        <ul>
+          <li>선형 모델은 “구간”을 못 그려서 특징을 사람이 만들어 줘야 했고, MLP는 은닉층이 이를 스스로 배웠다</li>
+          <li>모방 학습은 습관(평균)은 따라 하고 실수(흩어짐)는 줄여서 원본보다 잘할 수 있다</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>더 해 볼 것</h3>
+        <ul>
+          <li>숙이기 기록을 더 모으거나 클래스 가중치로 기둥 약점 보완</li>
+          <li>친구 기록으로 학습해 사람마다 다른 AI 성향 비교</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="num">15</div>
+</section>
+
+</body>
+</html>
