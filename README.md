@@ -64,7 +64,7 @@ node src/tools/evaluate.js         # 처음 보는 테스트 맵 100개에서 �
 node src/tools/imitation_analysis.js  # 누르는 타이밍·죽는 원인을 나와 비교 ("얼마나 닮았나")
 ./build/train sweep                # C++: MLP 구조 실험 24개 학습
 node src/tools/mlp_sweep.js        # 구조 실험 모델을 검증 맵에서 평가 (약 5분)
-pip install matplotlib             # 그래프용 (최초 1회)
+pip install -r requirements.txt    # 그래프용 matplotlib (최초 1회)
 python src/tools/plot_results.py   # results/*.png 생성
 ```
 
@@ -83,6 +83,7 @@ AI 대결: 게임 화면 위쪽 **AI 대결** 탭(또는 `src/index.html#battle`
 
 ```
 README.md
+requirements.txt                   # 그래프용 Python 패키지 (matplotlib)
 TP계획서_2022104300_이도엽.pdf   계획서
 src/        소스코드 (cpp/ 학습·난수, index.html·js/·css/ 게임, tools/ 검증·평가 스크립트)
 data/       플레이 기록(학습 데이터) 33판
@@ -114,10 +115,21 @@ etc/        코드 설명 노트(code_notes/), 15장 초안의 HTML 원본(slide
 | 평가 대상 | 성공 기준 | 결과 | 근거 파일 |
 |---|---|---|---|
 | 통과 가능한 맵 | 맵 60개 모두 완벽한 플레이로 120초 생존 가능 | 60 / 60 | `results/difficulty_planner.csv` |
-| 확률 모델 | 장애물 간격·크기·종류 비율의 평균·분산이 이론값과 1% 이내 | 최대 0.34% | `results/rng_check_summary.txt`, `game_gap_check.txt` |
+| 확률 모델 | 장애물 간격·크기·종류 비율의 평균·분산이 이론값과 1% 이내 | 10만 개 검증: 최대 0.34% / 게임 100판 간격(19,176개): 평균 0.54%, 분산 1.14% (아래 참고) | `results/rng_check_summary.txt`, `game_gap_check.txt` |
 | 재현성 | 저장한 판을 재생하면 모두 같은 생존 시간 | 33 / 33 | `node src/tools/replay_check.js` 출력 |
 | 나보다 뛰어난 AI | MLP 평균 생존 시간 ≥ 내 평균 | 28.7초 vs 13.7초 (같은 맵 33개 중 29개 승) | `results/model_comparison.csv`, `same_map_vs_me.csv` |
 | 나를 닮은 AI | 점프 시점(장애물까지 남은 시간) 평균이 나와 0.05초 이내 | 0.02초 차이 (나 0.194초, MLP 0.214초) | `results/press_timing_summary.csv` |
+
+- 게임 속 간격의 분산 오차 1.14%는 기준(1%)을 조금 넘는다. 다만 지수분포 표본 1.9만 개로 분산을 재면 표본 오차가 약 ±2%(표준오차 √(8/N))라서 이론값과 통계적으로 구분되지 않는다. 10만 개를 직접 뽑은 검증에서는 모두 0.34% 이내였다.
+
+## 분석과 한계
+
+- **누르는 문턱값 τ의 영향** (`results/tau_selection.png`): τ가 너무 낮으면 쓸데없이 자주 눌러 죽고, 너무 높으면 안 눌러서 죽는다. MLP는 τ 0.02에서 4.9초, 0.1에서 29.3초, 0.3에서 5.2초로 크게 달라져서 검증 맵으로 τ를 골랐다.
+- **특징의 영향**: 선형 모델인 소프트맥스는 "장애물 0.1~0.3초 전에만 누른다" 같은 구간 규칙을 표현하지 못해 기본 특징만으로는 4.7초였다. 시간 구간 특징을 손으로 넣자 10.9초가 됐고, MLP는 그런 특징 없이도 28.7초였다 (은닉층이 구간 규칙을 스스로 학습).
+- **모델 크기·초기화** (`results/mlp_sweep.png`): 은닉층 2개가 1개보다 약 4초 길고, 32개보다 크게 해도 나아지지 않았다. 같은 구조도 초기화 시드에 따라 ±4초 달라진다.
+- **실패 사례** (`results/death_causes.csv`): MLP가 죽은 원인의 49%가 천장 기둥이다. 내 기록에서 숙이기가 98번(전체 27,144프레임의 0.4%)뿐이라 숙이기 재현율이 61%에 그친다 (`results/frame_metrics.csv`).
+- **한계**: 사람(나)은 테스트 맵 100개를 직접 하지 않아 같은 맵 33개로 따로 비교했다. 학습 데이터가 한 사람 33판뿐이라 "나를 닮았다"는 결과가 다른 사람에게도 맞는지는 모른다.
+- **개선 방향**: 숙이기 기록을 더 모으거나 숙이기 클래스에 가중치를 주기, 여러 시드로 학습해 평균 내기, 친구 기록으로 사람마다 다른 AI 비교 (계획서 S4).
 
 ## AI 활용 내역
 
