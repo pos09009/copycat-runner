@@ -64,7 +64,7 @@ node src/tools/evaluate.js         # 처음 보는 테스트 맵 100개에서 �
 node src/tools/imitation_analysis.js  # 누르는 타이밍·죽는 원인을 나와 비교 ("얼마나 닮았나")
 ./build/train sweep                # C++: MLP 구조 실험 24개 학습
 node src/tools/mlp_sweep.js        # 구조 실험 모델을 검증 맵에서 평가 (약 5분)
-pip install -r requirements.txt    # 그래프용 matplotlib (최초 1회)
+pip install -r src/requirements.txt  # 그래프용 matplotlib (최초 1회)
 python src/tools/plot_results.py   # results/*.png 생성
 ```
 
@@ -83,9 +83,8 @@ AI 대결: 게임 화면 위쪽 **AI 대결** 탭(또는 `src/index.html#battle`
 
 ```
 README.md
-requirements.txt                   # 그래프용 Python 패키지 (matplotlib)
 TP계획서_2022104300_이도엽.pdf   계획서
-src/        소스코드 (cpp/ 학습·난수, index.html·js/·css/ 게임, tools/ 검증·평가 스크립트)
+src/        소스코드 (cpp/ 학습·난수, index.html·js/·css/ 게임, tools/ 검증·평가 스크립트, requirements.txt 그래프용 패키지)
 data/       플레이 기록(학습 데이터) 33판
 results/    결과 그래프·CSV·실행 화면 캡처
 slides/     발표자료.pdf (12장)
